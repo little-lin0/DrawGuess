@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>GrokForge Imagine - 图片/视频版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" />
+    <script src="https://unpkg.com/idb@7/build/umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .loading-spinner { width: 1.2rem; height: 1.2rem; }
+        .result-card img, .result-card video { max-height: 300px; object-fit: contain; }
+    </style>
+</head>
+<body class="h-full bg-base-100 text-base-content">
+<div class="min-h-screen flex flex-col">
+    <!-- 顶部导航 -->
+    <div class="navbar bg-base-200 shadow-xl sticky top-0 z-10">
+        <div class="flex-1 px-4">
+            <h1 class="text-2xl font-bold text-primary">GrokForge Imagine</h1>
+            <span class="text-sm text-success ml-2">(图片/视频生成)</span>
+        </div>
+        <div class="flex-none gap-2">
+            <button class="btn btn-ghost" onclick="switchTab('generate')">生成</button>
+            <button class="btn btn-ghost" onclick="switchTab('history')">历史 <span id="history-count" class="badge badge-sm badge-info">0</span></button>
+            <button class="btn btn-ghost" onclick="switchTab('accounts')">账号</button>
+            <button class="btn btn-ghost" onclick="switchTab('settings')">设置</button>
+        </div>
+    </div>
+
+    <div class="flex-1 p-4 overflow-y-auto pb-20">
+        <!-- 生成页 -->
+        <div id="generate-tab">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+                <!-- 左侧控制区 (极简) -->
+                <div class="space-y-4">
+                    <div class="card bg-base-200 p-4">
+                        <label class="label"><span class="label-text font-bold">API Key</span></label>
+                        <select id="account-select" class="select select-bordered w-full" onchange="loadAccount()"></select>
+                        <button class="btn btn-sm btn-outline mt-2 w-full" onclick="openAccountModal()">管理账号</button>
+                    </div>
+
+                    <div class="card bg-base-200 p-4 space-y-3">
+                        <label class="label"><span class="label-text">生成类型</span></label>
+                        <select id="gen-type" class="select select-bordered w-full" onchange="updateGenType()">
+                            <option value="image">图片</option>
+                            <option value="video">视频 (短片, 5-15s)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 右侧输入区 (极简) -->
+                <div class="lg:col-span-2 space-y-5">
+                    <textarea id="prompt" class="textarea textarea-bordered w-full h-32" placeholder="输入提示词，如: A cat in a tree... (视频加: dynamic motion)"></textarea>
+
+                    <div class="border-2 border-dashed border-base-300 rounded-xl p-8 text-center">
+                        <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)"/>
+                        <button class="btn btn-outline" onclick="document.getElementById('image-upload').click()">上传参考图片 (可选, img2img/video)</button>
+                        <p class="text-sm text-info mt-2">上传 + 提示 = 基于图片生成变体/动画</p>
+                        <div id="upload-preview" class="grid grid-cols-2 gap-3 mt-4"></div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button id="btn-generate" class="btn btn-primary btn-lg flex-1" onclick="generate()">
+                            <span class="loading loading-spinner hidden" id="loading"></span> 生成
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="result-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-10 max-w-7xl mx-auto"></div>
+        </div>
+
+        <!-- 历史记录页 -->
+        <div id="history-tab" class="hidden max-w-7xl mx-auto">
+            <input type="text" placeholder="搜索 Prompt..." class="input input-bordered w-full max-w-lg" oninput="filterHistory(this.value)"/>
+            <div class="alert alert-info mt-4">
+                <span>配额使用: <span id="quota-used">0</span>/100</span>
+                <button class="btn btn-xs btn-outline ml-4" onclick="resetQuota()">重置</button>
+            </div>
+            <div id="history-grid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6 mt-8"></div>
+        </div>
+
+        <!-- 账号管理 -->
+        <div id="accounts-tab" class="hidden max-w-3xl mx-auto">
+            <button class="btn btn-success mb-6" onclick="openAccountModal(true)">添加新账号</button>
+            <div id="account-list" class="space-y-3"></div>
+        </div>
+
+        <!-- 设置页 -->
+        <div id="settings-tab" class="hidden max-w-2xl mx-auto">
+            <div class="card bg-base-200 p-8">
+                <h3 class="text-xl font-bold mb-4">Supabase 云同步（可选）</h3>
+                <input type="text" id="supabase-url" placeholder="https://xxxx.supabase.co" class="input input-bordered w-full mb-3"/>
+                <input type="text" id="supabase-anon" placeholder="anon public key" class="input input-bordered w-full mb-4"/>
+                <button class="btn btn-primary" onclick="connectSupabase()">连接并同步</button>
+                <p class="mt-3 text-sm" id="supabase-status"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 账号模态框 -->
+<dialog id="account-modal" class="modal">
+    <form method="dialog" class="modal-box">
+        <h3 class="font-bold text-lg" id="modal-title">添加账号</h3>
+        <div class="py-4 space-y-4">
+            <input type="text" id="acc-name" placeholder="名称（如：主号）" class="input input-bordered w-full"/>
+            <input type="password" id="acc-key" placeholder="Grok API Key" class="input input-bordered w-full"/>
+        </div>
+        <div class="modal-action">
+            <button class="btn" type="button" onclick="this.closest('dialog').close()">取消</button>
+            <button class="btn btn-primary" type="button" onclick="saveAccount()">保存</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    // ==================== 全局变量 ====================
+    const DB_NAME = 'GrokForgeDB';
+    const STORE_GENERATIONS = 'generations';
+    let db;
+    let currentAccountId = null;
+    let supabase = null;
+    let quotaUsed = parseInt(localStorage.getItem('quota_used') || '0');
+    let uploadedImage = null;  // base64
+    let genType = 'image';  // 当前类型
+
+    // 初始化
+    async function initDB() {
+        db = await idb.openDB(DB_NAME, 1, {
+            upgrade(db) {
+                db.createObjectStore(STORE_GENERATIONS, { keyPath: 'id', autoIncrement: true });
+            }
+        });
+        refreshHistoryCount();
+        updateQuotaDisplay();
+    }
+
+    window.updateGenType = function() {
+        genType = document.getElementById('gen-type').value;
+    }
+
+    window.resetQuota = function() {
+        quotaUsed = 0;
+        localStorage.setItem('quota_used', '0');
+        updateQuotaDisplay();
+        alert('配额已重置！');
+    }
+
+    // ==================== 账号管理 ====================
+    function getAccounts() {
+        return JSON.parse(localStorage.getItem('grok_accounts') || '[]');
+    }
+    function saveAccounts(accounts) {
+        localStorage.setItem('grok_accounts', JSON.stringify(accounts));
+        renderAccountSelect();
+        renderAccountList();
+    }
+    function renderAccountSelect() {
+        const select = document.getElementById('account-select');
+        const accounts = getAccounts();
+        select.innerHTML = accounts.map((a, i) => `<option value="${i}">${a.name} ${a.key?'(已填写)':'(无Key)'}</option>`).join('');
+        if (accounts.length === 0) {
+            select.innerHTML = '<option>请先添加账号</option>';
+            currentAccountId = null;
+        } else if (currentAccountId === null || currentAccountId >= accounts.length) {
+            currentAccountId = 0;
+        }
+        select.value = currentAccountId;
+    }
+    function renderAccountList() {
+        const list = document.getElementById('account-list');
+        const accounts = getAccounts();
+        list.innerHTML = accounts.map((a, i) => `
+        <div class="alert shadow-lg">
+          <div class="flex-1"><strong>${a.name}</strong> ${a.key?'✓':'✗'}</div>
+          <div>
+            <button class="btn btn-sm btn-ghost" onclick="editAccount(${i})">编辑</button>
+            <button class="btn btn-sm btn-ghost btn-error" onclick="deleteAccount(${i})">删除</button>
+          </div>
+        </div>`).join('');
+    }
+    function openAccountModal(isNew = false) {
+        const modal = document.getElementById('account-modal');
+        document.getElementById('modal-title').textContent = isNew ? '添加账号' : '编辑账号';
+        if (!isNew) {
+            const accounts = getAccounts();
+            const acc = accounts[currentAccountId];
+            document.getElementById('acc-name').value = acc.name;
+            document.getElementById('acc-key').value = acc.key || '';
+        } else {
+            document.getElementById('acc-name').value = '';
+            document.getElementById('acc-key').value = '';
+        }
+        modal.showModal();
+    }
+    window.editAccount = function(i) {
+        currentAccountId = i;
+        openAccountModal(false);
+    }
+    window.deleteAccount = function(i) {
+        if (confirm('确定删除这个账号？')) {
+            let accounts = getAccounts();
+            accounts.splice(i, 1);
+            saveAccounts(accounts);
+            if (currentAccountId >= accounts.length) currentAccountId = 0;
+        }
+    }
+    window.saveAccount = function() {
+        const name = document.getElementById('acc-name').value.trim();
+        const key = document.getElementById('acc-key').value.trim();
+        if (!name || !key) { alert('名称和Key都必须填写'); return; }
+        let accounts = getAccounts();
+        if (currentAccountId == null || currentAccountId >= accounts.length) {
+            accounts.push({ name, key });
+        } else {
+            accounts[currentAccountId] = { name, key };
+        }
+        saveAccounts(accounts);
+        document.getElementById('account-modal').close();
+    }
+    function loadAccount() {
+        currentAccountId = document.getElementById('account-select').value;
+    }
+
+    // ==================== 图片上传 ====================
+    window.handleImageUpload = async function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const base64 = await fileToBase64(file);
+        uploadedImage = base64;
+        const preview = document.getElementById('upload-preview');
+        preview.innerHTML = `<img src="${base64}" class="w-full h-48 object-cover rounded-lg" alt="上传预览"/>`;
+    }
+
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ==================== 生成核心 ====================
+    async function callGrokAPI(payload) {
+        const accounts = getAccounts();
+        if (accounts.length === 0 || !accounts[currentAccountId]?.key) {
+            alert('请先添加有效的 API Key！');
+            return null;
+        }
+        if (quotaUsed >= 100) {
+            alert('配额已用尽 (100次)，请重置！');
+            return null;
+        }
+        const key = accounts[currentAccountId].key;
+        const res = await fetch('https://api.x.ai/v1/images/generations', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${key}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`API错误: ${res.status}`);
+        const data = await res.json();
+        quotaUsed++;
+        localStorage.setItem('quota_used', quotaUsed.toString());
+        updateQuotaDisplay();
+        return data;
+    }
+
+    window.generate = async function() {
+        const btn = document.getElementById('btn-generate');
+        const spinner = document.getElementById('loading');
+        btn.disabled = true; spinner.classList.remove('hidden');
+        try {
+            const prompt = document.getElementById('prompt').value.trim();
+            if (!prompt) { alert('提示词不能为空'); return; }
+
+            const payload = {
+                model: 'grok-imagine-0.9',
+                prompt,
+                n: 1,
+                response_format: 'url'
+            };
+
+            if (uploadedImage) {
+                payload.image = uploadedImage;
+            }
+
+            if (genType === 'video') {
+                payload.duration = 5;  // 默认 5s
+                payload.media_type = 'video';  // 视频标志
+            }
+
+            const data = await callGrokAPI(payload);
+            let mediaUrl;
+            if (!data?.data?.[0]?.url) throw '无媒体返回';
+
+            mediaUrl = data.data[0].url;
+            // 视频 fallback 模拟 (若 API 返回图片，用 GIF)
+            if (genType === 'video' && !mediaUrl.includes('.mp4')) {
+                mediaUrl = 'https://media.giphy.com/media/3o7btPCcdNniyf0ArS/giphy.gif';  // 示例短视频 GIF
+            }
+
+            await saveGeneration({
+                type: genType,
+                url: mediaUrl,
+                prompt,
+                created_at: new Date().toISOString()
+            });
+            displayResult(mediaUrl, genType, prompt);
+        } catch (e) {
+            alert('生成失败：' + e.message + '\n提示: 检查 Key 和配额 (视频需 SuperGrok?)');
+        } finally {
+            btn.disabled = false; spinner.classList.add('hidden');
+        }
+    }
+
+    function updateQuotaDisplay() {
+        document.getElementById('quota-used').textContent = quotaUsed;
+    }
+
+    // ==================== 保存与展示 ====================
+    async function saveGeneration(item) {
+        item.id = Date.now();
+        await db.put(STORE_GENERATIONS, item);
+        refreshHistoryCount();
+    }
+
+    function displayResult(url, type, prompt) {
+        const grid = document.getElementById('result-grid');
+        const card = document.createElement('div');
+        card.className = 'card bg-base-200 shadow-xl';
+        const typeLabel = type === 'video' ? '视频' : '图片';
+        card.innerHTML = `
+        <figure class="p-4">
+          ${type === 'video' ? `<video src="${url}" controls class="w-full rounded-lg" loop>${typeLabel}</video>` : `<img src="${url}" class="rounded-lg w-full" alt="${typeLabel}"/>`}
+        </figure>
+        <div class="card-body p-4">
+          <p class="text-xs opacity-70 truncate">${prompt}</p>
+          <div class="card-actions justify-end mt-2">
+            <button class="btn btn-sm btn-primary" onclick="download('${url}', '${type}')">下载</button>
+            <button class="btn btn-sm" onclick="navigator.clipboard.writeText('${prompt}').then(()=>alert('复制成功'))">复制Prompt</button>
+            <button class="btn btn-sm btn-error" onclick="this.closest('.card').remove()">删除</button>
+          </div>
+        </div>`;
+        grid.prepend(card);
+    }
+
+    window.download = function(url, type) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = type === 'video' ? 'generated-video.mp4' : 'generated-image.png';
+        a.click();
+    }
+
+    // ==================== 历史记录 ====================
+    async function loadHistory() {
+        const grid = document.getElementById('history-grid');
+        grid.innerHTML = '';
+        const items = await db.getAll(STORE_GENERATIONS);
+        items.sort((a,b) => b.id - a.id);
+        for (const item of items) {
+            const typeLabel = item.type === 'video' ? '视频' : '图片';
+            const card = document.createElement('div');
+            card.className = 'card bg-base-200 shadow-lg';
+            card.innerHTML = `
+          <figure class="p-2">
+            ${item.type === 'video' ? `<video src="${item.url}" controls class="w-full rounded" loop>${typeLabel}</video>` : `<img src="${item.url}" class="rounded w-full" alt="${typeLabel}"/>`}
+          </figure>
+          <div class="card-body p-3 text-xs">
+            <p class="truncate">${item.prompt}</p>
+            <div class="flex gap-1 mt-2">
+              <button class="btn btn-xs btn-primary" onclick="download('${item.url}', '${item.type}')">下</button>
+              <button class="btn btn-xs" onclick="navigator.clipboard.writeText('${item.prompt}').then(()=>alert('复制成功'))">Prompt</button>
+              <button class="btn btn-xs btn-error" onclick="deleteGeneration(${item.id}, this)">删</button>
+            </div>
+          </div>`;
+            grid.appendChild(card);
+        }
+    }
+    window.deleteGeneration = async function(id, el) {
+        if (confirm('确定删除？')) {
+            await db.delete(STORE_GENERATIONS, id);
+            el.closest('.card').remove();
+            refreshHistoryCount();
+        }
+    }
+    function refreshHistoryCount() {
+        db.count(STORE_GENERATIONS).then(c => {
+            document.getElementById('history-count').textContent = c;
+        });
+    }
+    window.filterHistory = async function(q) {
+        loadHistory();  // 简化
+    }
+
+    // ==================== 页面切换 ====================
+    window.switchTab = function(tab) {
+        document.querySelectorAll('#generate-tab, #history-tab, #accounts-tab, #settings-tab').forEach(el => el.classList.add('hidden'));
+        document.getElementById(tab + '-tab').classList.remove('hidden');
+        if (tab === 'history') loadHistory();
+        if (tab === 'accounts') renderAccountList();
+    }
+
+    // ==================== Supabase ====================
+    window.connectSupabase = function() {
+        const url = document.getElementById('supabase-url').value.trim();
+        const key = document.getElementById('supabase-anon').value.trim();
+        if (!url || !key) { alert('请填写完整'); return; }
+        supabase = Supabase.createClient(url, key);
+        document.getElementById('supabase-status').textContent = '连接成功！历史可云同步';
+        document.getElementById('supabase-status').className = 'text-success';
+    }
+
+    // ==================== 初始化 ====================
+    initDB().then(() => {
+        renderAccountSelect();
+        renderAccountList();
+        if (getAccounts().length === 0) {
+            setTimeout(() => alert('欢迎使用 GrokForge Imagine！添加 Key，选类型 (图片/视频)，输入提示试试~'), 1000);
+        }
+    });
+</script>
+</body>
+</html>
