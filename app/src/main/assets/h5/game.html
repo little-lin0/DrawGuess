@@ -1,0 +1,1001 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>你画我猜 - 游戏中</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            /* 防止键盘弹出时页面缩放 */
+            touch-action: pan-x pan-y;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh; /* 使用动态视口高度 */
+        }
+
+        /* 顶部状态栏 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            min-height: 42px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .status-info > div {
+            font-size: 0.8em;
+        }
+
+        .status-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            white-space: nowrap;
+        }
+
+        .status-badge.connected {
+            background: #4caf50;
+        }
+
+        .status-badge.disconnected {
+            background: #f44336;
+        }
+
+        .status-badge.waiting {
+            background: #ff9800;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* 通知区域 */
+        .notification {
+            background: #2196f3;
+            color: white;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 1em;
+            border-bottom: 2px solid #1976d2;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(0); }
+        }
+
+        .notification.success {
+            background: #4caf50;
+            border-bottom-color: #388e3c;
+        }
+
+        .notification.warning {
+            background: #ff9800;
+            border-bottom-color: #f57c00;
+        }
+
+        .notification.error {
+            background: #f44336;
+            border-bottom-color: #d32f2f;
+        }
+
+        /* 词语显示区 */
+        .word-display {
+            background: #fff;
+            padding: 6px 12px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 2px solid #e0e0e0;
+            display: none;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 主游戏区 */
+        .main-area {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            gap: 5px;
+            padding: 5px;
+            background: #f5f5f5;
+        }
+
+        /* 画布区域 */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            background: transparent;
+            border-radius: 0;
+            padding: 0;
+            box-shadow: none;
+            min-width: 0; /* 允许flex收缩 */
+        }
+
+        /* 画布容器 */
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: stretch;
+            align-items: stretch;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #drawCanvas {
+            border: none;
+            border-radius: 0;
+            cursor: crosshair;
+            background: white;
+            box-shadow: none;
+            touch-action: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .pause-overlay {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-size: 2em;
+            letter-spacing: 4px;
+            z-index: 5;
+            backdrop-filter: blur(2px);
+        }
+
+        .pause-overlay.active {
+            display: flex;
+        }
+
+        /* 绘画工具栏（在画布下方） */
+        .draw-tools {
+            display: flex;
+            gap: 3px;
+            padding: 6px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tool-group {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .tool-divider {
+            width: 1px;
+            height: 20px;
+            background: #ddd;
+            margin: 0 3px;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            background: white;
+            padding: 4px 4px 12px 4px;
+            width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow-y: auto;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            /* 确保侧边栏可以滚动 */
+            max-height: 100%;
+        }
+
+        .tool-section {
+            background: #f9f9f9;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .tool-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 4px;
+            font-size: 0.75em;
+        }
+
+        .tool-title-with-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 4px;
+            font-size: 0.75em;
+        }
+
+        .sound-control-inline {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 颜色选择器 */
+        .color-palette {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 3px;
+            justify-content: center;
+        }
+
+        .color-btn {
+            width: 24px;
+            height: 24px;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border-color: #333;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 画笔大小 */
+        .size-selector {
+            display: flex;
+            gap: 3px;
+            justify-content: center;
+        }
+
+        .size-btn {
+            padding: 3px 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 4px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.75em;
+        }
+
+        .size-btn:hover {
+            border-color: #667eea;
+        }
+
+        .size-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        /* 按钮 */
+        .action-btn {
+            padding: 8px 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+        }
+
+        .action-btn.secondary {
+            background: #f44336;
+            padding: 4px 12px;
+            font-size: 0.8em;
+        }
+
+        .action-btn.secondary:hover {
+            background: #da190b;
+        }
+
+        /* 工具按钮 */
+        .tool-btn {
+            width: 28px;
+            height: 28px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95em;
+            transition: all 0.2s ease;
+        }
+
+        .tool-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.2);
+        }
+
+        .tool-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .tool-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 计时器 - 在顶部状态栏 */
+        .timer-display {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 3px 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .timer-display.warning {
+            background: #f44336;
+            animation: pulse 1s infinite;
+        }
+
+        /* 词库管理 */
+        .word-bank-section {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .word-bank-btn {
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s ease;
+            margin-top: 6px;
+            width: 100%;
+        }
+
+        .word-bank-btn:hover {
+            background: #5568d3;
+        }
+
+        .word-bank-btn.secondary {
+            background: #4caf50;
+        }
+
+        .word-bank-btn.secondary:hover {
+            background: #45a049;
+        }
+
+        .word-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .word-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            margin: 3px;
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+
+        .sound-toggle {
+            width: 36px;
+            height: 18px;
+            background: #ccc;
+            border-radius: 9px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .sound-toggle.active {
+            background: #4caf50;
+        }
+
+        .sound-toggle::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: left 0.3s;
+        }
+
+        .sound-toggle.active::after {
+            left: 20px;
+        }
+
+        .guess-panel {
+            margin-top: 8px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .word-bank-section {
+            margin-top: 8px;
+        }
+
+        /* 猜词输入区 */
+        .guess-area {
+            display: flex;
+            gap: 6px;
+            align-items: stretch;
+            position: relative;
+        }
+
+        .guess-input {
+            flex: 1;
+            padding: 14px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1.1em;
+            transition: border-color 0.3s;
+            min-height: 50px;
+            line-height: 1.4;
+        }
+
+        .guess-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .guess-area .action-btn {
+            min-height: 50px;
+            padding: 12px 16px;
+            font-size: 0.95em;
+            flex-shrink: 0;
+            min-width: 60px;
+        }
+
+        /* 猜词区域固定在底部（移动端） */
+        #guessSection {
+            position: relative;
+        }
+
+        /* 服务器地址显示 */
+        .server-info {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.8em;
+            word-break: break-all;
+        }
+
+        .server-info strong {
+            color: #1976d2;
+        }
+
+        /* 玩家列表 */
+        .players-list {
+            background: linear-gradient(135deg, #f9f9f9 0%, #ffffff 100%);
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 6px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            min-height: 60px;
+            transition: all 0.3s ease;
+        }
+
+        /* 游戏进行时的紧凑模式 */
+        .players-list.compact {
+            display: none;
+        }
+
+        /* 游戏进行时隐藏整个玩家列表区域 */
+        #playersSection.game-active {
+            display: none;
+        }
+
+        .player-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 6px 5px;
+            background: white;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 55px;
+            max-width: 85px;
+            border: 1.5px solid transparent;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: default;
+        }
+
+        .player-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+
+        .player-item.is-drawer {
+            border-color: #ff9800;
+            background: linear-gradient(135deg, #fff9f0 0%, #ffffff 100%);
+        }
+
+        .player-item.is-guesser {
+            border-color: #2196f3;
+            background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+        }
+
+        .player-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .player-item:hover .player-avatar {
+            transform: scale(1.08);
+        }
+
+        .player-avatar.drawer {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            box-shadow: 0 2px 6px rgba(255, 152, 0, 0.4);
+        }
+
+        .player-avatar.guesser {
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+            box-shadow: 0 2px 6px rgba(33, 150, 243, 0.4);
+        }
+
+        .player-role-badge {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.6em;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .player-name {
+            font-weight: 600;
+            font-size: 0.7em;
+            text-align: center;
+            word-break: break-word;
+            line-height: 1.2;
+            color: #333;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .player-status {
+            font-size: 0.65em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 1px 6px;
+            border-radius: 8px;
+            background: #e8f5e9;
+            color: #4caf50;
+            transition: all 0.3s ease;
+        }
+
+        .player-status.offline {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .player-status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            body {
+                /* 移动端：允许页面滚动 */
+                overflow: auto;
+                position: relative;
+                height: auto;
+                min-height: 100vh;
+                min-height: 100dvh;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+
+            body.keyboard-open {
+                padding-bottom: calc(260px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .game-container {
+                height: auto;
+                min-height: 100vh;
+                min-height: 100dvh;
+            }
+
+            .main-area {
+                flex-direction: column;
+                padding: 8px;
+                flex: none;
+                gap: 10px;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: none;
+                overflow-y: visible;
+                -webkit-overflow-scrolling: touch;
+                padding: 4px 4px calc(16px + env(safe-area-inset-bottom, 0px)) 4px;
+                gap: 8px;
+                flex: none;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .canvas-area {
+                padding: 0;
+                flex: none;
+                height: auto;
+            }
+
+            .draw-tools {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .tool-divider {
+                display: none;
+            }
+
+            /* 猜词区域放在侧栏底部，跟随滚动避免遮挡 */
+            #guessSection {
+                order: 99;
+                position: sticky;
+                bottom: 0;
+                background: #fff;
+                padding: 10px;
+                box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+                border-radius: 10px;
+                z-index: 2;
+                border: 1px solid rgba(0, 0, 0, 0.05);
+            }
+
+            body.keyboard-open #guessSection {
+                position: relative;
+                bottom: auto;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            }
+
+            /* 确保输入区域在键盘弹出时可见 */
+            .guess-area {
+                position: relative;
+                z-index: 10;
+                margin-bottom: 0;
+                background: transparent;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            /* 优化移动端输入框 */
+            .guess-input {
+                font-size: 16px; /* 防止iOS自动缩放 */
+                -webkit-user-select: text;
+                user-select: text;
+                padding: 16px 12px;
+                min-height: 52px;
+            }
+
+            #importTextarea {
+                font-size: 16px; /* 防止iOS自动缩放 */
+            }
+
+            .tool-section {
+                margin-bottom: 0;
+            }
+        }
+
+        /* 加载动画 */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loading-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 顶部状态栏 -->
+        <div class="header">
+            <div class="status-info">
+                <div id="roleDisplay">角色: 加载中...</div>
+                <div class="status-badge" id="connectionStatus">连接中...</div>
+                <div id="roundDisplay" style="display: none;">第 <span id="currentRound">1</span>/<span id="totalRounds">3</span> 轮</div>
+                <div class="timer-display" id="timerDisplay" style="display: none;">
+                    <span>⏱️</span>
+                    <span id="timerText">60</span>
+                </div>
+                <div id="playerName"></div>
+            </div>
+            <div>
+                <button class="action-btn secondary" onclick="exitGame()">退出游戏</button>
+            </div>
+        </div>
+
+        <!-- 通知区域 -->
+        <div class="notification" id="notification"></div>
+
+        <!-- 词语显示 -->
+        <div class="word-display" id="wordDisplay">当前词语: 加载中...</div>
+
+        <!-- 主游戏区 -->
+        <div class="main-area">
+            <!-- 画布区域 -->
+            <div class="canvas-area">
+                <!-- 画布容器 -->
+                <div class="canvas-container">
+                    <canvas id="drawCanvas"></canvas>
+                    <div class="pause-overlay" id="pauseOverlay">游戏已暂停</div>
+                </div>
+
+                <!-- 绘画工具栏 -->
+                <div class="draw-tools" id="drawTools">
+                    <!-- 工具组 -->
+                    <div class="tool-group">
+                        <button class="tool-btn active" id="penBtn" onclick="selectTool('pen')" title="画笔">✏️</button>
+                        <button class="tool-btn" id="eraserBtn" onclick="selectTool('eraser')" title="橡皮擦">🧹</button>
+                    </div>
+
+                    <div class="tool-divider"></div>
+
+                    <!-- 颜色选择 -->
+                    <div class="tool-group" id="colorGroup">
+                        <div class="color-palette" id="colorPalette"></div>
+                    </div>
+
+                    <div class="tool-divider"></div>
+
+                    <!-- 画笔大小 -->
+                    <div class="tool-group" id="sizeGroup">
+                        <div class="size-selector" id="sizeSelector"></div>
+                    </div>
+
+                    <div class="tool-divider"></div>
+
+                    <!-- 操作按钮 -->
+                    <div class="tool-group">
+                        <button class="tool-btn" id="undoBtn" onclick="undo()" title="撤销" disabled>↶</button>
+                        <button class="tool-btn" id="redoBtn" onclick="redo()" title="重做" disabled>↷</button>
+                        <button class="tool-btn" id="clearBtn" onclick="clearCanvas()" title="清空画布">🗑️</button>
+                    </div>
+                </div>
+
+                <!-- 猜词区域 -->
+                <div class="tool-section guess-panel" id="guessSection" style="display: none;">
+                    <div class="tool-title">💬 输入答案</div>
+                    <div class="guess-area">
+                        <input type="text" id="guessInput" class="guess-input" placeholder="输入你的答案..." maxlength="10">
+                        <button class="action-btn" onclick="submitGuess()">提交</button>
+                    </div>
+                </div>
+
+                <!-- 词库管理 (仅房主可见) -->
+                <div class="tool-section word-bank-section" id="wordBankSection" style="display: none;">
+                    <div class="tool-title">📚 词库管理</div>
+                    <div style="font-size: 0.8em; color: #666; margin-bottom: 8px;">
+                        当前词库: <span id="wordCount">20</span> 个词语
+                    </div>
+                    <button class="word-bank-btn" onclick="openWordBankManager()" style="width: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-weight: bold;">
+                        ⚙️ 词库配置
+                    </button>
+                    <div style="font-size: 0.75em; color: #999; margin-top: 6px; text-align: center;">
+                        点击进入词库管理界面
+                    </div>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <!-- 操作按钮 -->
+                <div class="tool-section" id="actionSection">
+                    <button class="action-btn" id="startBtn" onclick="startNewRound()" style="display: none;">开始下一轮</button>
+                    <button class="action-btn secondary" id="pauseBtn" onclick="togglePause()" style="display: none;">暂停游戏</button>
+                </div>
+
+                <div class="tool-section" id="playersSection">
+                    <div class="tool-title-with-control">
+                        <span>👥 在线玩家 (<span id="playerCount">1</span>)</span>
+                        <div class="sound-control-inline">
+                            <span style="font-size: 0.9em;">🔊</span>
+                            <div class="sound-toggle active" id="soundToggle" onclick="toggleSound()"></div>
+                        </div>
+                    </div>
+                    <div class="players-list" id="playersList">
+                        <!-- 玩家列表将由JS动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 服务器信息 -->
+<!--                <div class="server-info" id="serverInfo" style="display: none;">-->
+<!--                    <div><strong>📡 服务器地址：</strong></div>-->
+<!--                    <div id="serverAddress" style="margin-top: 5px;"></div>-->
+<!--                    <div style="font-size: 0.85em; color: #666; margin-top: 8px;">请将此地址分享给朋友</div>-->
+<!--                </div>-->
+            </d                                                                                                                                                                                                                                                                                                                                                                                                                                                                  iv>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div class="loading" id="loading">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div>正在连接...</div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

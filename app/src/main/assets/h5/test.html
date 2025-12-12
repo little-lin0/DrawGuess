@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .success {
+            color: #4caf50;
+            font-size: 3em;
+        }
+    </style>
+</head>
+<body>
+    <div class="success">✓</div>
+    <h1>WebView 加载成功！</h1>
+    <div class="info">
+        <p>如果你能看到这个页面，说明 WebView 工作正常。</p>
+        <p id="params"></p>
+    </div>
+    <script>
+        console.log('测试页面 JavaScript 执行成功');
+        const params = new URLSearchParams(window.location.search);
+        const role = params.get('role') || '未知';
+        const name = params.get('name') || '未知';
+        document.getElementById('params').innerHTML =
+            '角色: ' + role + '<br>玩家: ' + name;
+    </script>
+</body>
+</html>
