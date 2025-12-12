@@ -1,0 +1,7 @@
+#Thu Dec 11 18:18:20 CST 2025
+base.0=D\:\\work_project\\GorkImage\\GorkImage\\app\\build\\intermediates\\dex\\debugAndroidTest\\mergeExtDexDebugAndroidTest\\classes.dex
+base.1=D\:\\work_project\\GorkImage\\GorkImage\\app\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\0\\classes.dex
+path.0=classes.dex
+path.1=0/classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex

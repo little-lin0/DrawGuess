@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>词库管理测试</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #667eea;
+        }
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .test-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .test-btn:hover {
+            background: #5568d3;
+        }
+        .test-result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            color: #4caf50;
+        }
+        .error {
+            color: #ff6b6b;
+        }
+        .info {
+            color: #2196f3;
+        }
+        .link-btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            margin: 10px;
+            transition: transform 0.3s ease;
+        }
+        .link-btn:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 词库管理功能测试</h1>
+
+    <div class="test-card">
+        <h2>快速访问</h2>
+        <a href="wordbank.html" class="link-btn" target="_blank">📚 打开词库管理页面</a>
+        <a href="index.html" class="link-btn" target="_blank">🏠 打开首页</a>
+        <a href="game.html?role=server&name=测试玩家&rounds=3" class="link-btn" target="_blank">🎮 打开游戏页面</a>
+    </div>
+
+    <div class="test-card">
+        <h2>localStorage 数据测试</h2>
+        <button class="test-btn" onclick="checkLocalStorage()">检查当前词库</button>
+        <button class="test-btn" onclick="addTestWords()">添加测试词语</button>
+        <button class="test-btn" onclick="clearLocalStorage()">清空localStorage</button>
+        <button class="test-btn" onclick="resetToDefault()">重置为默认</button>
+        <div class="test-result" id="storageResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>词库数据操作</h2>
+        <button class="test-btn" onclick="exportCurrentWords()">导出当前词库</button>
+        <button class="test-btn" onclick="importSampleWords()">导入示例词库</button>
+        <button class="test-btn" onclick="showWordStats()">显示统计信息</button>
+        <div class="test-result" id="operationResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>页面跳转测试</h2>
+        <button class="test-btn" onclick="testFromIndex()">模拟从首页跳转</button>
+        <button class="test-btn" onclick="testFromGame()">模拟从游戏页跳转</button>
+        <button class="test-btn" onclick="testDirectAccess()">直接访问测试</button>
+        <div class="test-result" id="navigationResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>测试数据示例</h2>
+        <h3>示例词库 1 - 水果类</h3>
+        <pre>苹果,香蕉,橙子,西瓜,葡萄,草莓,樱桃,芒果,菠萝,猕猴桃</pre>
+        <button class="test-btn" onclick="copyText('苹果,香蕉,橙子,西瓜,葡萄,草莓,樱桃,芒果,菠萝,猕猴桃')">复制</button>
+
+        <h3>示例词库 2 - 动物类</h3>
+        <pre>猫,狗,兔子,老虎,熊猫,狮子,大象,长颈鹿,猴子,企鹅</pre>
+        <button class="test-btn" onclick="copyText('猫,狗,兔子,老虎,熊猫,狮子,大象,长颈鹿,猴子,企鹅')">复制</button>
+
+        <h3>示例词库 3 - 混合类</h3>
+        <pre>太阳,月亮,星星,汽车,飞机,房子,树,花,书本,铅笔</pre>
+        <button class="test-btn" onclick="copyText('太阳,月亮,星星,汽车,飞机,房子,树,花,书本,铅笔')">复制</button>
+    </div>
+
+    <script>
+        const DEFAULT_WORDS = [
+            '苹果', '香蕉', '橙子', '西瓜', '葡萄',
+            '猫', '狗', '兔子', '老虎', '熊猫',
+            '太阳', '月亮', '星星', '彩虹', '云朵',
+            '汽车', '飞机', '火车', '轮船', '自行车',
+            '书本', '铅笔', '橡皮', '尺子', '剪刀',
+            '房子', '树', '花', '草', '山',
+            '笑脸', '哭脸', '爱心', '星形', '圆形'
+        ];
+
+        function checkLocalStorage() {
+            const result = document.getElementById('storageResult');
+            const saved = localStorage.getItem('customWords');
+
+            if (saved) {
+                try {
+                    const words = JSON.parse(saved);
+                    result.innerHTML = `<span class="success">✓ 找到词库数据</span>\n\n词语数量: ${words.length}\n\n词语列表:\n${words.join(', ')}`;
+                } catch (e) {
+                    result.innerHTML = `<span class="error">✕ 数据格式错误</span>\n\n${e.message}`;
+                }
+            } else {
+                result.innerHTML = `<span class="info">ℹ localStorage中没有词库数据</span>\n\n将使用默认词库（${DEFAULT_WORDS.length}个词语）`;
+            }
+        }
+
+        function addTestWords() {
+            const testWords = ['测试词1', '测试词2', '测试词3', '测试词4', '测试词5'];
+            const saved = localStorage.getItem('customWords');
+            let words = saved ? JSON.parse(saved) : [...DEFAULT_WORDS];
+
+            testWords.forEach(word => {
+                if (!words.includes(word)) {
+                    words.push(word);
+                }
+            });
+
+            localStorage.setItem('customWords', JSON.stringify(words));
+            document.getElementById('storageResult').innerHTML = `<span class="success">✓ 已添加测试词语</span>\n\n当前词库数量: ${words.length}`;
+        }
+
+        function clearLocalStorage() {
+            if (confirm('确定要清空localStorage中的词库数据吗？')) {
+                localStorage.removeItem('customWords');
+                document.getElementById('storageResult').innerHTML = `<span class="success">✓ 已清空localStorage</span>`;
+            }
+        }
+
+        function resetToDefault() {
+            localStorage.setItem('customWords', JSON.stringify(DEFAULT_WORDS));
+            document.getElementById('storageResult').innerHTML = `<span class="success">✓ 已重置为默认词库</span>\n\n词语数量: ${DEFAULT_WORDS.length}`;
+        }
+
+        function exportCurrentWords() {
+            const saved = localStorage.getItem('customWords');
+            const words = saved ? JSON.parse(saved) : DEFAULT_WORDS;
+            const text = words.join('\n');
+
+            const result = document.getElementById('operationResult');
+            result.innerHTML = `<span class="success">✓ 导出成功</span>\n\n共 ${words.length} 个词语:\n\n${text}`;
+
+            // 尝试复制到剪贴板
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    result.innerHTML += '\n\n<span class="success">✓ 已复制到剪贴板</span>';
+                });
+            }
+        }
+
+        function importSampleWords() {
+            const sampleWords = [
+                '苹果', '香蕉', '橙子', '西瓜', '葡萄', '草莓',
+                '猫', '狗', '兔子', '老虎', '熊猫', '狮子',
+                '太阳', '月亮', '星星', '汽车', '飞机', '房子'
+            ];
+
+            localStorage.setItem('customWords', JSON.stringify(sampleWords));
+            document.getElementById('operationResult').innerHTML = `<span class="success">✓ 已导入示例词库</span>\n\n词语数量: ${sampleWords.length}`;
+        }
+
+        function showWordStats() {
+            const saved = localStorage.getItem('customWords');
+            const words = saved ? JSON.parse(saved) : DEFAULT_WORDS;
+
+            const stats = {
+                total: words.length,
+                minLength: Math.min(...words.map(w => w.length)),
+                maxLength: Math.max(...words.map(w => w.length)),
+                avgLength: (words.reduce((sum, w) => sum + w.length, 0) / words.length).toFixed(2)
+            };
+
+            document.getElementById('operationResult').innerHTML = `
+<span class="info">📊 词库统计信息</span>
+
+总词语数: ${stats.total}
+最短词语: ${stats.minLength} 字
+最长词语: ${stats.maxLength} 字
+平均长度: ${stats.avgLength} 字
+
+词语分布:
+${words.slice(0, 10).join(', ')}...
+            `;
+        }
+
+        function testFromIndex() {
+            const result = document.getElementById('navigationResult');
+            result.innerHTML = `<span class="info">ℹ 测试说明</span>\n\n1. 打开 index.html\n2. 点击"词库设置"按钮\n3. 应该跳转到 wordbank.html\n4. 点击返回按钮\n5. 应该返回 index.html`;
+        }
+
+        function testFromGame() {
+            const result = document.getElementById('navigationResult');
+            result.innerHTML = `<span class="info">ℹ 测试说明</span>\n\n1. 打开 game.html?role=server&name=测试&rounds=3\n2. 找到"词库管理"区域\n3. 点击"⚙️ 词库配置"按钮\n4. 应该跳转到 wordbank.html\n5. 点击返回按钮\n6. 应该返回 game.html`;
+        }
+
+        function testDirectAccess() {
+            window.open('wordbank.html', '_blank');
+            document.getElementById('navigationResult').innerHTML = `<span class="success">✓ 已在新标签页打开 wordbank.html</span>\n\n测试返回按钮应该跳转到 index.html（默认）`;
+        }
+
+        function copyText(text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('已复制到剪贴板！\n\n现在可以在词库管理页面粘贴导入。');
+                });
+            } else {
+                alert('复制失败，请手动复制文本。');
+            }
+        }
+
+        // 页面加载时自动检查
+        window.onload = function() {
+            checkLocalStorage();
+        };
+    </script>
+</body>
+</html>

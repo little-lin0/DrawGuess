@@ -1,0 +1,443 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>浣犵敾鎴戠寽 - 鍦ㄧ嚎鐗?/title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 40px;
+            font-size: 0.9em;
+        }
+
+        .role-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: #667eea;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .role-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .role-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 1em;
+        }
+
+        .role-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .role-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .role-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .start-btn:active {
+            transform: translateY(0);
+        }
+
+        .info {
+            text-align: center;
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .settings-btn {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .settings-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .settings-btn:active {
+            transform: translateY(0);
+        }
+
+        .tip {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #856404;
+        }
+
+        .round-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .round-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .round-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .role-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>馃帹 浣犵敾鎴戠寽</h1>
+        <div class="subtitle">鍦ㄧ嚎鐗?- 灞€鍩熺綉/浜掕仈缃戝弻浜哄鎴?/div>
+
+        <div class="role-section">
+            <div class="section-title">閫夋嫨瑙掕壊</div>
+            <div class="role-buttons">
+                <div class="role-btn" id="serverBtn" onclick="selectRole('server')">
+                    <div style="font-size: 2em; margin-bottom: 5px;">馃枼锔?/div>
+                    <div>鍒涘缓鎴块棿</div>
+                    <div style="font-size: 0.8em; color: #999; margin-top: 5px;">鏈嶅姟鍣?/div>
+                </div>
+                <div class="role-btn" id="clientBtn" onclick="selectRole('client')">
+                    <div style="font-size: 2em; margin-bottom: 5px;">馃摫</div>
+                    <div>鍔犲叆鎴块棿</div>
+                    <div style="font-size: 0.8em; color: #999; margin-top: 5px;">瀹㈡埛绔?/div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group" id="serverAddressGroup" style="display: none;">
+            <label for="serverAddress">鏈嶅姟鍣ㄥ湴鍧€</label>
+            <input type="text" id="serverAddress" placeholder="渚嬪: ws://192.168.1.100:8080">
+        </div>
+
+        <div class="input-group">
+            <label for="playerName">浣犵殑鏄电О</label>
+            <input type="text" id="playerName" placeholder="杈撳叆浣犵殑鏄电О" maxlength="10">
+        </div>
+
+        <div class="input-group" id="roundsGroup" style="display: none;">
+            <label for="rounds">娓告垙杞暟</label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <button class="round-btn active" onclick="selectRounds(3)">3杞?/button>
+                <button class="round-btn" onclick="selectRounds(5)">5杞?/button>
+                <button class="round-btn" onclick="selectRounds(7)">7杞?/button>
+                <button class="round-btn" onclick="selectRounds(0)">鑷畾涔?/button>
+            </div>
+            <input type="number" id="customRounds" placeholder="杈撳叆杞暟 (1-20)" min="1" max="20" value="3" style="display: none;">
+            <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                馃挕 姣忚疆缁撴潫鍚庤嚜鍔ㄤ氦鎹㈢敾瀹跺拰鐚滆瘝鑰?            </div>
+        </div>
+
+        <button class="start-btn" onclick="startGame()">寮€濮嬫父鎴?/button>
+
+        <button class="settings-btn" onclick="openWordBankSettings()">
+            <span>馃摎</span>
+            <span>璇嶅簱璁剧疆</span>
+        </button>
+
+        <div class="tip" id="serverTip" style="display: none;">
+            馃挕 <strong>鎻愮ず锛?/strong>鍒涘缓鎴块棿鍚庯紝璇峰皢浣犵殑鏈嶅姟鍣ㄥ湴鍧€鍒嗕韩缁欐湅鍙嬨€傛湰鏈哄湴鍧€浼氳嚜鍔ㄦ樉绀哄湪娓告垙鐣岄潰銆?        </div>
+
+        <div class="info">
+            鏀寔 WebSocket 瀹炴椂閫氫俊 | 鐢绘澘鍚屾 | 鑷姩鍒よ瘝
+        </div>
+    </div>
+
+    <script>
+        const isAndroidHost = window.location.protocol === 'file:' || typeof AndroidBridge !== 'undefined';
+        const LAST_SERVER_ADDRESS_KEY = 'lastServerAddress';
+        let selectedRole = null;
+        let selectedRounds = 3;
+
+        function getDefaultServerAddress() {
+            try {
+                const cached = localStorage.getItem(LAST_SERVER_ADDRESS_KEY);
+                if (cached) {
+                    return cached;
+                }
+            } catch (error) {
+                console.warn('鏃犳硶璇诲彇鏈湴缂撳瓨鐨勬湇鍔″櫒鍦板潃:', error);
+            }
+
+            const host = window.location.hostname || '';
+            const displayHost = host && host !== 'localhost' ? host : '鍦板潃ip';
+            return `ws://${displayHost}:8000`;
+        }
+
+        function prefillServerAddress() {
+            const input = document.getElementById('serverAddress');
+            if (input && !input.value) {
+                input.value = getDefaultServerAddress();
+            }
+        }
+
+        function selectRole(role) {
+            selectedRole = role;
+
+            // 鏇存柊鎸夐挳鐘舵€?            document.getElementById('serverBtn').classList.remove('active');
+            document.getElementById('clientBtn').classList.remove('active');
+
+            if (role === 'server') {
+                if (!isAndroidHost) {
+                    alert('鍒涘缓鎴块棿浠呮敮鎸佸湪Android瀹㈡埛绔腑鎿嶄綔锛岃鍦ㄦ墜鏈轰笂鍚姩鏈嶅姟鍣紝鍐嶈娴忚鍣ㄩ€夋嫨鈥滃姞鍏ユ埧闂粹€濄€?);
+                    return;
+                }
+                document.getElementById('serverBtn').classList.add('active');
+                document.getElementById('serverAddressGroup').style.display = 'none';
+                document.getElementById('roundsGroup').style.display = 'block';
+                document.getElementById('serverTip').style.display = 'block';
+            } else {
+                document.getElementById('clientBtn').classList.add('active');
+                document.getElementById('serverAddressGroup').style.display = 'block';
+                document.getElementById('roundsGroup').style.display = 'none';
+                document.getElementById('serverTip').style.display = 'none';
+                prefillServerAddress();
+            }
+        }
+
+        function selectRounds(rounds) {
+            // 鏇存柊鎸夐挳鐘舵€?            document.querySelectorAll('.round-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (rounds === 0) {
+                // 鏄剧ず鑷畾涔夎緭鍏?                document.getElementById('customRounds').style.display = 'block';
+                document.getElementById('customRounds').focus();
+            } else {
+                // 闅愯棌鑷畾涔夎緭鍏?                document.getElementById('customRounds').style.display = 'none';
+                selectedRounds = rounds;
+            }
+        }
+
+        function startGame() {
+            const playerName = document.getElementById('playerName').value.trim();
+
+            if (!selectedRole) {
+                alert('璇烽€夋嫨瑙掕壊锛?);
+                return;
+            }
+
+            if (!playerName) {
+                alert('璇疯緭鍏ヤ綘鐨勬樀绉帮紒');
+                return;
+            }
+
+            if (selectedRole === 'client') {
+                const serverAddress = document.getElementById('serverAddress').value.trim();
+                if (!serverAddress) {
+                    alert('璇疯緭鍏ユ湇鍔″櫒鍦板潃锛?);
+                    return;
+                }
+ 
+                try {
+                    localStorage.setItem(LAST_SERVER_ADDRESS_KEY, serverAddress);
+                } catch (error) {
+                    console.warn('无法缓存服务器地址:', error);
+                }
+
+                // Go to game page
+                window.location.href = `game.html?role=${selectedRole}&name=${encodeURIComponent(playerName)}&server=${encodeURIComponent(serverAddress)}`;
+            } else {
+                // 鏈嶅姟鍣ㄦā寮?- 鑾峰彇杞暟
+                const customInput = document.getElementById('customRounds');
+                if (customInput.style.display !== 'none') {
+                    selectedRounds = parseInt(customInput.value) || 3;
+                    if (selectedRounds < 1 || selectedRounds > 20) {
+                        alert('璇疯緭鍏ユ湁鏁堢殑杞暟 (1-20)锛?);
+                        return;
+                    }
+                }
+
+                window.location.href = `game.html?role=${selectedRole}&name=${encodeURIComponent(playerName)}&rounds=${selectedRounds}`;
+            }
+        }
+
+        // Web 椤甸潰榛樿鍙厑璁稿姞鍏ユ埧闂?        (function initRoleByEnvironment() {
+            if (!isAndroidHost) {
+                document.getElementById('serverBtn').classList.add('disabled');
+                document.getElementById('serverTip').style.display = 'block';
+                document.getElementById('serverTip').innerHTML = '鈿?娴忚鍣ㄤ粎鏀寔鈥滃姞鍏ユ埧闂粹€濓紝璇峰湪瀹夊崜 App 涓偣鍑烩€滃垱寤烘埧闂粹€濆苟灏?<strong>ws://鎵嬫満IP:8080</strong> 鍛婅瘔濂藉弸锛岀劧鍚庡湪姝よ緭鍏ヨ鍦板潃鍔犲叆銆?;
+                selectRole('client');
+            }
+        })();
+
+        // 鍥炶溅閿惎鍔?        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+
+        // 鎵撳紑璇嶅簱璁剧疆
+        function openWordBankSettings() {
+            // 鐩存帴璺宠浆鍒癏5璇嶅簱绠＄悊椤甸潰
+            window.location.href = 'wordbank.html';
+        }
+    </script>
+</body>
+</html>

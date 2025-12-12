@@ -1,0 +1,7 @@
+com.gorkimage.drawguess.test.app-annotation-experimental-1.4.0-0 C:\Users\Administrator\.gradle\caches\9.0-milestone-1\transforms\12c739a497c891f6e8ea56541094e844\transformed\annotation-experimental-1.4.0\res
+com.gorkimage.drawguess.test.app-core-1.5.0-1 C:\Users\Administrator\.gradle\caches\9.0-milestone-1\transforms\79f11a61591ea5aa77eccedbfcffe75d\transformed\core-1.5.0\res
+com.gorkimage.drawguess.test.app-androidTest-2 D:\work_project\GorkImage\GorkImage\app\build\generated\res\resValues\androidTest\debug
+com.gorkimage.drawguess.test.app-updated_navigation_xml-3 D:\work_project\GorkImage\GorkImage\app\build\generated\updated_navigation_xml\debugAndroidTest
+com.gorkimage.drawguess.test.app-mergeDebugAndroidTestResources-4 D:\work_project\GorkImage\GorkImage\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.gorkimage.drawguess.test.app-mergeDebugAndroidTestResources-5 D:\work_project\GorkImage\GorkImage\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.gorkimage.drawguess.test.app-debugAndroidTest-6 D:\work_project\GorkImage\GorkImage\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources

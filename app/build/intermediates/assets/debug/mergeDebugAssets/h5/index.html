@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你画我猜 - 在线版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 40px;
+            font-size: 0.9em;
+        }
+
+        .role-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: #667eea;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .role-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .role-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 1em;
+        }
+
+        .role-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .role-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .role-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .start-btn:active {
+            transform: translateY(0);
+        }
+
+        .info {
+            text-align: center;
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .settings-btn {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .settings-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .settings-btn:active {
+            transform: translateY(0);
+        }
+
+        .tip {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #856404;
+        }
+
+        .round-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .round-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .round-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .role-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 你画我猜</h1>
+        <div class="subtitle">在线版 - 局域网/互联网双人对战</div>
+
+        <div class="role-section">
+            <div class="section-title">选择角色</div>
+            <div class="role-buttons">
+                <div class="role-btn" id="serverBtn" onclick="selectRole('server')">
+                    <div style="font-size: 2em; margin-bottom: 5px;">🖥️</div>
+                    <div>创建房间</div>
+                    <div style="font-size: 0.8em; color: #999; margin-top: 5px;">服务器</div>
+                </div>
+                <div class="role-btn" id="clientBtn" onclick="selectRole('client')">
+                    <div style="font-size: 2em; margin-bottom: 5px;">📱</div>
+                    <div>加入房间</div>
+                    <div style="font-size: 0.8em; color: #999; margin-top: 5px;">客户端</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group" id="serverAddressGroup" style="display: none;">
+            <label for="serverAddress">服务器地址</label>
+            <input type="text" id="serverAddress" placeholder="例如: ws://192.168.1.100:8080">
+        </div>
+
+        <div class="input-group">
+            <label for="playerName">你的昵称</label>
+            <input type="text" id="playerName" placeholder="输入你的昵称" maxlength="10">
+        </div>
+
+        <div class="input-group" id="roundsGroup" style="display: none;">
+            <label for="rounds">游戏轮数</label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <button class="round-btn active" onclick="selectRounds(3)">3轮</button>
+                <button class="round-btn" onclick="selectRounds(5)">5轮</button>
+                <button class="round-btn" onclick="selectRounds(7)">7轮</button>
+                <button class="round-btn" onclick="selectRounds(0)">自定义</button>
+            </div>
+            <input type="number" id="customRounds" placeholder="输入轮数 (1-20)" min="1" max="20" value="3" style="display: none;">
+            <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                💡 每轮结束后自动交换画家和猜词者
+            </div>
+        </div>
+
+        <button class="start-btn" onclick="startGame()">开始游戏</button>
+
+        <button class="settings-btn" onclick="openWordBankSettings()">
+            <span>📚</span>
+            <span>词库设置</span>
+        </button>
+
+        <div class="tip" id="serverTip" style="display: none;">
+            💡 <strong>提示：</strong>创建房间后，请将你的服务器地址分享给朋友。本机地址会自动显示在游戏界面。
+        </div>
+
+        <div class="info">
+            支持 WebSocket 实时通信 | 画板同步 | 自动判词
+        </div>
+    </div>
+
+    <script>
+        const isAndroidHost = window.location.protocol === 'file:' || typeof AndroidBridge !== 'undefined';
+        let selectedRole = null;
+        let selectedRounds = 3;
+
+        function selectRole(role) {
+            selectedRole = role;
+
+            // 更新按钮状态
+            document.getElementById('serverBtn').classList.remove('active');
+            document.getElementById('clientBtn').classList.remove('active');
+
+            if (role === 'server') {
+                if (!isAndroidHost) {
+                    alert('创建房间仅支持在Android客户端中操作，请在手机上启动服务器，再让浏览器选择“加入房间”。');
+                    return;
+                }
+                document.getElementById('serverBtn').classList.add('active');
+                document.getElementById('serverAddressGroup').style.display = 'none';
+                document.getElementById('roundsGroup').style.display = 'block';
+                document.getElementById('serverTip').style.display = 'block';
+            } else {
+                document.getElementById('clientBtn').classList.add('active');
+                document.getElementById('serverAddressGroup').style.display = 'block';
+                document.getElementById('roundsGroup').style.display = 'none';
+                document.getElementById('serverTip').style.display = 'none';
+            }
+        }
+
+        function selectRounds(rounds) {
+            // 更新按钮状态
+            document.querySelectorAll('.round-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (rounds === 0) {
+                // 显示自定义输入
+                document.getElementById('customRounds').style.display = 'block';
+                document.getElementById('customRounds').focus();
+            } else {
+                // 隐藏自定义输入
+                document.getElementById('customRounds').style.display = 'none';
+                selectedRounds = rounds;
+            }
+        }
+
+        function startGame() {
+            const playerName = document.getElementById('playerName').value.trim();
+
+            if (!selectedRole) {
+                alert('请选择角色！');
+                return;
+            }
+
+            if (!playerName) {
+                alert('请输入你的昵称！');
+                return;
+            }
+
+            if (selectedRole === 'client') {
+                const serverAddress = document.getElementById('serverAddress').value.trim();
+                if (!serverAddress) {
+                    alert('请输入服务器地址！');
+                    return;
+                }
+
+                // 跳转到游戏页面
+                window.location.href = `game.html?role=${selectedRole}&name=${encodeURIComponent(playerName)}&server=${encodeURIComponent(serverAddress)}`;
+            } else {
+                // 服务器模式 - 获取轮数
+                const customInput = document.getElementById('customRounds');
+                if (customInput.style.display !== 'none') {
+                    selectedRounds = parseInt(customInput.value) || 3;
+                    if (selectedRounds < 1 || selectedRounds > 20) {
+                        alert('请输入有效的轮数 (1-20)！');
+                        return;
+                    }
+                }
+
+                window.location.href = `game.html?role=${selectedRole}&name=${encodeURIComponent(playerName)}&rounds=${selectedRounds}`;
+            }
+        }
+
+        // Web 页面默认只允许加入房间
+        (function initRoleByEnvironment() {
+            if (!isAndroidHost) {
+                document.getElementById('serverBtn').classList.add('disabled');
+                document.getElementById('serverTip').style.display = 'block';
+                document.getElementById('serverTip').innerHTML = '⚠ 浏览器仅支持“加入房间”，请在安卓 App 中点击“创建房间”并将 <strong>ws://手机IP:8080</strong> 告诉好友，然后在此输入该地址加入。';
+                selectRole('client');
+            }
+        })();
+
+        // 回车键启动
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                startGame();
+            }
+        });
+
+        // 打开词库设置
+        function openWordBankSettings() {
+            // 直接跳转到H5词库管理页面
+            window.location.href = 'wordbank.html';
+        }
+    </script>
+</body>
+</html>
+
+
